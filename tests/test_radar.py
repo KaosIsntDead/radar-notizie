@@ -269,3 +269,12 @@ def test_find_chat(monkeypatch, senders, want):
     monkeypatch.setattr(telegram.urllib.request, "urlopen", lambda *a, **k: io.BytesIO(body))
     chat, problem = telegram.find_chat("t")
     assert chat == want and bool(problem) == (want == "")
+
+
+def test_nrc_falls_back_to_google(web):
+    _, answers = web
+    answers["nrc.gov"], answers["news.google"] = sources.SourceError("HTTP 403"), GOOGLE
+    got, note = sources.nrc(NOW - timedelta(hours=3), NOW)
+    assert len(got) == 1 and "403" in note and not got[0]["official"]
+    answers["nrc.gov"] = b"<rss><channel></channel></rss>"
+    assert sources.nrc(NOW - timedelta(hours=3), NOW) == ([], "")

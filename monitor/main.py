@@ -21,7 +21,7 @@ def collect(env, since, now):
         ("Finnhub", lambda: (sources.finnhub(env.get("FINNHUB_KEY"), since, now), "")),
         ("Notizie dal mondo", lambda: sources.world(since, now)),
         ("SEC", lambda: (sources.sec(env.get("SEC_EMAIL"), since, now), "")),
-        ("NRC", lambda: (sources.nrc(since, now), "")),
+        ("NRC", lambda: sources.nrc(since, now)),
         ("Pentagono", lambda: sources.pentagon(since, now)),
     ]
     items, status = [], []

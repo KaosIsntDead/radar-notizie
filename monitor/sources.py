@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urljoin
 from . import config
 from .rules import domain, make_item, trusted
 
-BROWSER = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
+AGENT = "RadarNotizie/1.0 (uso personale; +https://github.com/KaosIsntDead/radar-notizie)"
 MAX_BYTES = 25_000_000
 
 
@@ -25,7 +25,7 @@ def get(url, headers=None, tries=2, wait=5, timeout=30):
     err = "errore"
     for n in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": BROWSER, **(headers or {})})
+            req = urllib.request.Request(url, headers={"User-Agent": AGENT, **(headers or {})})
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read(MAX_BYTES)
         except urllib.error.HTTPError as e:
@@ -253,7 +253,16 @@ def nrc_rows(raw, since, now):
 
 
 def nrc(since, now):
-    return nrc_rows(get("https://www.nrc.gov/public-involve/rss?feed=news"), since, now)
+    try:
+        return nrc_rows(get("https://www.nrc.gov/public-involve/rss?feed=news"), since, now), ""
+    except SourceError as e:
+        # Come per il Pentagono: se il sito rifiuta, si usano gli articoli che ne parlano.
+        hours = max(2, int((now - since).total_seconds() // 3600) + 1)
+        try:
+            items = google_one('"Nuclear Regulatory Commission"', hours, since, now)
+        except SourceError as g:
+            raise SourceError(f"NRC {e}, Google News {g}") from None
+        return items, f"il sito della NRC non risponde ({e}): uso Google News"
 
 
 # ---------- Contratti del Pentagono ----------
