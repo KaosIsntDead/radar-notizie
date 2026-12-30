@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e9eff1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#13202b" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Radar">
+<title>Radar notizie</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="lock" hidden>
+  <h1>Radar notizie</h1>
+  <form id="unlock">
+    <label for="password">Password dell'app</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <p id="lock-error" role="alert"></p>
+    <button type="submit">Apri</button>
+    <p class="hint">È quella che hai salvato su GitHub come APP_PASSWORD. Resta memorizzata solo su questo telefono.</p>
+  </form>
+</main>
+
+<div id="app" hidden>
+  <header>
+    <div class="bar">
+      <h1>Radar notizie</h1>
+      <button id="refresh" type="button">Aggiorna</button>
+    </div>
+    <p id="checked" role="status"></p>
+    <p id="warning" role="alert" hidden></p>
+  </header>
+  <section id="strip" aria-label="Notizie delle ultime 24 ore, ora per ora"></section>
+  <nav id="tabs" aria-label="Argomenti"></nav>
+  <label class="only"><input id="only" type="checkbox"> Solo importanti</label>
+  <main id="list"></main>
+  <footer>
+    <details><summary>Stato delle fonti</summary><ul id="sources"></ul></details>
+    <p>L'importanza è una stima automatica, non un consiglio su cosa comprare o vendere.</p>
+    <button id="forget" type="button">Blocca l'app su questo telefono</button>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
