@@ -56,7 +56,7 @@ def run(env, state, now, send=telegram.send, find_chat=telegram.find_chat):
     items = rules.merge(state.get("items", []), fetched, now)
 
     todo = rules.alerts(items, now)
-    token, app = env.get("TELEGRAM_TOKEN"), env.get("APP_URL", "")
+    token, app = env.get("TELEGRAM_TOKEN"), env.get("APP_LINK", "")
     chat, problem = env.get("TELEGRAM_CHAT_ID") or state.get("chat", ""), ""
     welcomed = state.get("welcomed", False)
     if token and not chat:
@@ -83,7 +83,7 @@ def run(env, state, now, send=telegram.send, find_chat=telegram.find_chat):
 
 
 def main(argv):
-    env, now = os.environ, datetime.now(timezone.utc)
+    env, now = dict(os.environ), datetime.now(timezone.utc)
     password = env.get("APP_PASSWORD", "")
     if len(password) < 12:
         print("Manca APP_PASSWORD, oppure ha meno di 12 caratteri. Correggila in Settings > Secrets and variables > Actions.")
@@ -91,16 +91,23 @@ def main(argv):
     if env.get("SCHEDULED") == "true" and not in_hours(now):
         print("Fuori orario (8-3): GitHub è partito in ritardo, salto questo controllo.")
         return 0
+    key = vault.link_key(password)
+    if env.get("APP_URL"):
+        env["APP_LINK"] = f"{env['APP_URL']}#k={key}"
     path = Path(argv[1])
     state = {}
     if path.exists():
-        try:
-            state = vault.unseal(path.read_text(), password)
-        except vault.WrongPassword:
+        for secret in (key, password):      # gli archivi più vecchi usavano la password
+            try:
+                state = vault.unseal(path.read_text(), secret)
+                break
+            except vault.WrongPassword:
+                continue
+        else:
             print("La password è cambiata: riparto con un archivio nuovo.")
     new = run(env, state, now)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(vault.seal(new, password))
+    path.write_text(vault.seal(new, key))
     if not any(s["ok"] for s in new["sources"]):
         print("Nessuna fonte ha risposto.")
         return 1

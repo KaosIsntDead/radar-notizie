@@ -8,6 +8,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#e9eff1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#13202b" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Radar">
 <title>Radar notizie</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -23,7 +25,7 @@
     <input id="password" type="password" autocomplete="current-password" required>
     <p id="lock-error" role="alert"></p>
     <button type="submit">Apri</button>
-    <p class="hint">È quella che hai salvato su GitHub come APP_PASSWORD. Resta memorizzata solo su questo telefono.</p>
+    <p class="hint">Per non scriverla, apri l'app dal link nei messaggi del tuo bot Telegram. La password è quella salvata su GitHub come APP_PASSWORD.</p>
   </form>
 </main>
 
@@ -46,6 +48,6 @@
     <button id="forget" type="button">Blocca l'app su questo telefono</button>
   </footer>
 </div>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -20,6 +20,11 @@ def _key(password, salt, rounds):
     return PBKDF2HMAC(hashes.SHA256(), 32, salt, rounds).derive(password.encode())
 
 
+def link_key(password):
+    """Chiave ricavata dalla password: apre l'app dal link di Telegram senza che il link contenga la password."""
+    return base64.urlsafe_b64encode(_key(password, b"radar-notizie-link", ROUNDS)).decode().rstrip("=")
+
+
 def seal(data, password):
     salt, iv = os.urandom(16), os.urandom(12)
     body = AESGCM(_key(password, salt, ROUNDS)).encrypt(iv, gzip.compress(json.dumps(data, ensure_ascii=False).encode()), None)

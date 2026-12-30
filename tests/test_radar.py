@@ -186,7 +186,25 @@ def test_main_end_to_end(monkeypatch, tmp_path, capsys):
     monkeypatch.setenv("APP_PASSWORD", "una password lunga")
     assert main.main(["x", str(path)]) == 0
     assert "Boeing" not in path.read_text() and "Boeing" not in capsys.readouterr().out
-    assert vault.unseal(path.read_text(), "una password lunga")["items"]
+    key = vault.link_key("una password lunga")
+    assert vault.unseal(path.read_text(), key)["items"] and "password" not in key
+    # archivio della versione precedente, cifrato con la password: non si perde
+    old = vault.unseal(path.read_text(), key)
+    path.write_text(vault.seal({**old, "chat": "77"}, "una password lunga"))
+    assert main.main(["x", str(path)]) == 0
+    assert vault.unseal(path.read_text(), key)["chat"] == "77"
+
+
+def test_link_opens_the_app_without_the_password(monkeypatch, tmp_path, capsys):
+    f, sent = Fake(monkeypatch), []
+    monkeypatch.setattr(telegram, "send", lambda t, c, m: sent.append(m) or "")
+    monkeypatch.setattr(main.run, "__defaults__", (telegram.send, telegram.find_chat))
+    for k, v in {**f.env, "APP_PASSWORD": "una password lunga", "APP_URL": "https://a.github.io/r/"}.items():
+        monkeypatch.setenv(k, v)
+    assert main.main(["x", str(tmp_path / "news.json")]) == 0
+    key = vault.link_key("una password lunga")
+    assert f'href="https://a.github.io/r/#k={key}"' in sent[0] and "una password lunga" not in sent[0]
+    assert key not in capsys.readouterr().out
 
 
 GOOGLE = b"""<rss version="2.0"><channel><item><title>Boeing wins big order - Reuters</title><link>https://news.google.com/rss/articles/x</link>

@@ -7,7 +7,7 @@ const COMPANIES = ["LMT", "CRM", "BA", "OKLO"];
 const RANK = { low: 0, medium: 1, high: 2 };
 const PAGE = 60;
 
-let news = null, tab = "", hour = null, shown = PAGE, seen = "", busy = false;
+let news = null, tab = "", hour = null, shown = PAGE, seen = "", busy = false, current = "";
 
 const store = {   // in navigazione privata il salvataggio può mancare
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
@@ -24,6 +24,13 @@ function el(tag, cls, text) {
   if (cls) n.className = cls;
   if (text !== undefined) n.textContent = text;   // mai HTML: i titoli arrivano da fuori
   return n;
+}
+
+// Stessa derivazione di vault.link_key: il telefono conserva questa chiave, mai la password.
+async function linkKey(password) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode("radar-notizie-link"), iterations: 600000 }, base, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bits))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 
 async function open(box, password) {
@@ -43,7 +50,7 @@ function lock(message = "") {
 
 function warn(text) { $("warning").textContent = text; $("warning").hidden = !text; }
 
-async function load(password) {
+async function load(key, fromLink = false) {
   if (busy) return;
   busy = true;
   $("refresh").disabled = true;
@@ -60,9 +67,13 @@ async function load(password) {
       return warn("Non riesco a scaricare le notizie. Controlla la connessione: qui sotto vedi le ultime ricevute.");
     }
     let data;
-    try { data = await open(box, password); }
-    catch { store.del("password"); return lock("Password sbagliata. Controlla maiuscole e spazi."); }
-    store.set("password", password);
+    try { data = await open(box, key); }
+    catch {
+      if (store.get("key") === key) store.del("key");
+      return lock(fromLink ? "Questo link non è più valido. Apri quello dell'ultimo messaggio Telegram." : "Password sbagliata. Controlla maiuscole e spazi.");
+    }
+    current = key;
+    store.set("key", key);
     if (!news) { seen = store.get("seen") || data.checked; }
     news = data;
     store.set("seen", data.checked);
@@ -189,14 +200,27 @@ function render() {
   }));
 }
 
-$("unlock").onsubmit = e => { e.preventDefault(); $("lock-error").textContent = "Apro..."; load($("password").value); };
-$("refresh").onclick = () => load(store.get("password") || $("password").value);
+$("unlock").onsubmit = async e => { e.preventDefault(); $("lock-error").textContent = "Apro..."; load(await linkKey($("password").value)); };
+$("refresh").onclick = () => load(current);
 $("only").onchange = () => { shown = PAGE; render(); };
-$("forget").onclick = () => { store.del("password"); $("password").value = ""; news = null; lock(); };
+$("forget").onclick = () => { store.del("key"); current = ""; $("password").value = ""; news = null; history.replaceState(null, "", location.pathname); lock(); };
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && news && Date.now() - Date.parse(news.checked) > HOUR) load(store.get("password") || $("password").value);
+  if (!document.hidden && news && Date.now() - Date.parse(news.checked) > HOUR) load(current);
 });
 
-const saved = store.get("password");
-saved ? load(saved) : lock();
+async function start() {
+  const link = new URLSearchParams(location.hash.slice(1)).get("k");
+  if (link) {
+    // Su iPhone l'icona nella schermata Home non condivide i dati con Safari: deve conservare l'indirizzo completo.
+    if ("standalone" in navigator) document.querySelector("link[rel=manifest]")?.remove();
+    else history.replaceState(null, "", location.pathname);
+    return load(link, true);
+  }
+  const old = store.get("password");      // versione precedente
+  if (old) { store.del("password"); return load(await linkKey(old)); }
+  const key = store.get("key");
+  key ? load(key) : lock();
+}
+window.addEventListener("hashchange", () => { if (location.hash.includes("k=")) start(); });
+start();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -42,7 +42,7 @@ In **Settings > Secrets and variables > Actions** premi **New repository secret*
 Da qui in poi parte da solo ogni ora.
 
 ## 6. Mettilo sul telefono
-Apri il link e inserisci `APP_PASSWORD`. Poi:
+Apri il link nel messaggio di Telegram: l'app si apre già sbloccata. Non inoltrare quel link, perché chi lo ha può leggere le notizie. Poi:
 - **Android (Chrome):** menu con i tre puntini, **Aggiungi a schermata Home**.
 - **iPhone (Safari):** pulsante Condividi, **Aggiungi alla schermata Home**. Serve iOS 16.4 o successivo.
 
