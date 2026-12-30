@@ -50,7 +50,7 @@ jobs:
           FINNHUB_KEY: ${{ secrets.FINNHUB_KEY }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          SEC_EMAIL: ${{ secrets.SEC_EMAIL }}
+          SEC_EMAIL: ${{ secrets.SEC_EMAIL || secrets.SEC_MAIL }}
         run: python -m monitor.main out/news.json
 
       - name: Salva l'archivio
