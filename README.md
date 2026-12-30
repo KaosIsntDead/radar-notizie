@@ -43,6 +43,7 @@ Da qui in poi parte da solo ogni ora.
 
 ## 6. Mettilo sul telefono
 Apri il link nel messaggio di Telegram: l'app si apre già sbloccata. Non inoltrare quel link, perché chi lo ha può leggere le notizie. Poi:
+Quando l'app te lo propone, premi **Attiva** per usare Face ID o l'impronta. Infine:
 - **Android (Chrome):** menu con i tre puntini, **Aggiungi a schermata Home**.
 - **iPhone (Safari):** pulsante Condividi, **Aggiungi alla schermata Home**. Serve iOS 16.4 o successivo.
 
@@ -54,12 +55,12 @@ Apri il link nel messaggio di Telegram: l'app si apre già sbloccata. Non inoltr
 | "Manca APP_PASSWORD" | Ricontrolla nome e lunghezza del secret |
 | L'app funziona ma Telegram tace | L'app mostra il motivo in alto. Di solito non hai ancora scritto al bot, o il token è sbagliato. Se al bot hanno scritto più persone, aggiungi il secret `TELEGRAM_CHAT_ID` con il tuo numero |
 | "Fonti che non rispondono" | Se dura poche ore è normale: il programma recupera da solo |
-| Un controllo salta o arriva in ritardo | Capita quando GitHub è carico: il controllo successivo recupera le notizie perse |
+| Un controllo salta o arriva in ritardo | GitHub non garantisce gli orari: il programma prova quattro volte all'ora e il controllo successivo recupera le notizie perse |
 
 ## Come cambiarlo
 - **Aziende, temi, testate affidabili, soglie:** `monitor/config.py`.
 - **Cosa è "importante":** `COMPANY_RULES` e `TOPIC_RULES` in `monitor/rules.py`.
-- **Orario:** la riga `cron` in `.github/workflows/radar.yml`, più `FIRST_HOUR` e `LAST_HOUR` in `config.py`.
+- **Orario:** `FIRST_HOUR` e `LAST_HOUR` in `monitor/config.py`, più le ore UTC nella riga `cron` di `.github/workflows/radar.yml`.
 - **Test:** `pip install -r requirements.txt pytest`, poi `python -m pytest`.
 
 Caratteri: Barlow, licenza SIL Open Font (`site/fonts/LICENSE`).

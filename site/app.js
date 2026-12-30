@@ -42,7 +42,46 @@ async function open(box, password) {
   return new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).json();
 }
 
+/* Face ID o impronta. La chiave dell'archivio sta dentro la passkey (campo user.id): il telefono la restituisce
+   solo dopo aver riconosciuto la persona, anche all'icona sulla schermata Home, che su iPhone non vede i dati di Safari. */
+const toBytes = k => Uint8Array.from(atob(k.replaceAll("-", "+").replaceAll("_", "/")), c => c.charCodeAt(0));
+const toKey = b => btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+const random = () => crypto.getRandomValues(new Uint8Array(32));
+
+async function canUseFace() {
+  try { return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch { return false; }
+}
+
+async function enableFace() {
+  $("enable").disabled = true;
+  try {
+    await navigator.credentials.create({ publicKey: {
+      challenge: random(), rp: { id: location.hostname, name: "Radar notizie" },
+      user: { id: toBytes(current), name: "Radar notizie", displayName: "Radar notizie" },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "required", requireResidentKey: true, userVerification: "required" },
+    } });
+    store.set("face", "1");
+    $("offer").hidden = true;
+  } catch {
+    $("offer-text").textContent = "Non attivato. Se hai aperto l'app dentro Telegram, apri il link in Safari o Chrome e riprova.";
+  } finally { $("enable").disabled = false; }
+}
+
+async function openWithFace() {
+  $("lock-error").textContent = "";
+  let found;
+  try {
+    found = await navigator.credentials.get({ publicKey: { challenge: random(), rpId: location.hostname, userVerification: "required", allowCredentials: [] } });
+  } catch { found = null; }
+  if (!found?.response?.userHandle?.byteLength)
+    return lock("Non riconosciuto. La prima volta apri il link del messaggio Telegram in Safari o Chrome e premi Attiva.");
+  store.set("face", "1");
+  load(toKey(found.response.userHandle), true);
+}
+
 function lock(message = "") {
+  canUseFace().then(yes => { $("face").hidden = !yes; if (!yes) $("other").open = true; });
   $("app").hidden = true;
   $("lock").hidden = false;
   $("lock-error").textContent = message;
@@ -70,7 +109,7 @@ async function load(key, fromLink = false) {
     try { data = await open(box, key); }
     catch {
       if (store.get("key") === key) store.del("key");
-      return lock(fromLink ? "Questo link non è più valido. Apri quello dell'ultimo messaggio Telegram." : "Password sbagliata. Controlla maiuscole e spazi.");
+      return lock(fromLink ? "La password è cambiata. Apri il link dell'ultimo messaggio Telegram e riattiva Face ID o l'impronta." : "Password sbagliata. Controlla maiuscole e spazi.");
     }
     current = key;
     store.set("key", key);
@@ -80,6 +119,7 @@ async function load(key, fromLink = false) {
     $("lock").hidden = true;
     $("app").hidden = false;
     render();
+    if (!store.get("face")) canUseFace().then(yes => { $("offer").hidden = !yes; });
   } finally {
     busy = false;
     $("refresh").disabled = false;
@@ -202,6 +242,9 @@ function render() {
 
 $("unlock").onsubmit = async e => { e.preventDefault(); $("lock-error").textContent = "Apro..."; load(await linkKey($("password").value)); };
 $("refresh").onclick = () => load(current);
+$("face").onclick = openWithFace;
+$("enable").onclick = enableFace;
+$("later").onclick = () => { store.set("face", "no"); $("offer").hidden = true; };
 $("only").onchange = () => { shown = PAGE; render(); };
 $("forget").onclick = () => { store.del("key"); current = ""; $("password").value = ""; news = null; history.replaceState(null, "", location.pathname); lock(); };
 document.addEventListener("visibilitychange", () => {

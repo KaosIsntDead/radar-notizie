@@ -15,18 +15,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <main id="lock" hidden>
   <h1>Radar notizie</h1>
-  <form id="unlock">
-    <label for="password">Password dell'app</label>
-    <input id="password" type="password" autocomplete="current-password" required>
-    <p id="lock-error" role="alert"></p>
-    <button type="submit">Apri</button>
-    <p class="hint">Per non scriverla, apri l'app dal link nei messaggi del tuo bot Telegram. La password è quella salvata su GitHub come APP_PASSWORD.</p>
-  </form>
+  <p id="lock-error" role="alert"></p>
+  <button id="face" type="button" hidden>Apri con Face ID o impronta</button>
+  <details id="other">
+    <summary>Usa la password</summary>
+    <form id="unlock">
+      <label for="password">Password dell'app</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Apri</button>
+    </form>
+  </details>
 </main>
 
 <div id="app" hidden>
@@ -37,6 +40,11 @@
     </div>
     <p id="checked" role="status"></p>
     <p id="warning" role="alert" hidden></p>
+    <div id="offer" hidden>
+      <p id="offer-text">Attiva Face ID o l'impronta: l'app sulla schermata Home si aprirà senza password.</p>
+      <button id="enable" type="button">Attiva</button>
+      <button id="later" type="button">Non ora</button>
+    </div>
   </header>
   <section id="strip" aria-label="Notizie delle ultime 24 ore, ora per ora"></section>
   <nav id="tabs" aria-label="Argomenti"></nav>
@@ -48,6 +56,6 @@
     <button id="forget" type="button">Blocca l'app su questo telefono</button>
   </footer>
 </div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

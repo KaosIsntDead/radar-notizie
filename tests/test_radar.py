@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from monitor import config, main, rules, sources, telegram, vault
+from monitor import config, main, rules, schedule, sources, telegram, vault
 
 NOW = datetime(2026, 12, 29, 18, 7, tzinfo=timezone.utc)
 
@@ -108,7 +108,7 @@ def test_contracts_only_for_the_winner():
 def test_hours_in_winter_and_summer():
     for utc, ok in [((2026, 12, 29, 7, 7), True), ((2026, 12, 29, 6, 7), False), ((2026, 12, 29, 2, 7), True), ((2026, 12, 29, 3, 7), False),
                     ((2026, 7, 1, 6, 7), True), ((2026, 7, 1, 5, 7), False), ((2026, 7, 1, 1, 7), True), ((2026, 7, 1, 2, 7), False)]:
-        assert main.in_hours(datetime(*utc, tzinfo=timezone.utc)) is ok
+        assert schedule.in_hours(datetime(*utc, tzinfo=timezone.utc)) is ok
 
 
 def test_vault():
@@ -296,3 +296,11 @@ def test_nrc_falls_back_to_google(web):
     assert len(got) == 1 and "403" in note and not got[0]["official"]
     answers["nrc.gov"] = b"<rss><channel></channel></rss>"
     assert sources.nrc(NOW - timedelta(hours=3), NOW) == ([], "")
+
+
+def test_only_the_first_start_of_each_hour_works():
+    at = lambda h, m: datetime(2026, 12, 30, h, m, tzinfo=timezone.utc)
+    assert schedule.due(at(9, 7), "2026-12-30T08:52:10Z")
+    assert not schedule.due(at(9, 22), "2026-12-30T09:11:00Z")
+    assert schedule.due(at(9, 22), "") and schedule.due(at(9, 22), "{errore}")
+    assert not schedule.due(at(4, 7), "")       # 5:07 di mattina in Italia

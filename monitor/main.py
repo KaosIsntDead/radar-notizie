@@ -3,17 +3,10 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 from . import config, rules, sources, telegram, vault
 
 FMT = "%Y-%m-%dT%H:%M:%SZ"
-
-
-def in_hours(now):
-    """Dalle 8 alle 3 di notte, ora italiana (il controllo delle 3 vale fino alle 3:59)."""
-    h = now.astimezone(ZoneInfo(config.TIMEZONE)).hour
-    return h >= config.FIRST_HOUR or h <= config.LAST_HOUR
 
 
 def collect(env, since, now):
@@ -88,9 +81,6 @@ def main(argv):
     if len(password) < 12:
         print("Manca APP_PASSWORD, oppure ha meno di 12 caratteri. Correggila in Settings > Secrets and variables > Actions.")
         return 1
-    if env.get("SCHEDULED") == "true" and not in_hours(now):
-        print("Fuori orario (8-3): GitHub è partito in ritardo, salto questo controllo.")
-        return 0
     key = vault.link_key(password)
     if env.get("APP_URL"):
         env["APP_LINK"] = f"{env['APP_URL']}#k={key}"
